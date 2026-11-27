@@ -22,6 +22,9 @@ on:
 
 name: Docker Multiplatform
 
+# Show the base image in the run title for manual builds; PRs and pushes keep the default title.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('hyperdrive_image {0}', inputs.hyperdrive_image) || '' }}
+
 env:
   REGISTRY_IMAGE: mwatelescope/mwa-demo
 
