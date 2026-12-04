@@ -15,6 +15,10 @@ on:
         description: "Also tag as the GPU variant (e.g. cuda12.5.1), the tag Singularity pulls use"
         type: boolean
         default: true
+      mwa_qa_ref:
+        description: "mwa_qa branch, tag or commit to install (blank: the current tip of main)"
+        type: string
+        default: ""
       push:
         description: "Push to Docker Hub"
         type: boolean
@@ -188,6 +192,7 @@ jobs:
       - name: Tags
         env:
           VARIANT_TAG: ${{ inputs.variant_tag }}
+          MWA_QA_REF_INPUT: ${{ inputs.mwa_qa_ref }}
         run: |
           hyp_tag="${BASE_IMAGE##*:}"
           tags="$REGISTRY_IMAGE:${GITHUB_SHA::7}-hyperdrive-$hyp_tag"
@@ -196,7 +201,10 @@ jobs:
             tags+=",$REGISTRY_IMAGE:$variant"
           fi
           echo "TAGS=$tags" | tee -a "$GITHUB_ENV"
-          echo "MWA_QA_REF=$(git ls-remote https://github.com/d3v-null/mwa_qa.git main | cut -f1)" >> "$GITHUB_ENV"
+          # a branch or tag is resolved to its commit so a new push busts the layer; a commit is used as given
+          ref="${MWA_QA_REF_INPUT:-main}"
+          sha=$(git ls-remote https://github.com/d3v-null/mwa_qa.git "$ref" "refs/heads/$ref" "refs/tags/$ref" | head -1 | cut -f1)
+          echo "MWA_QA_REF=${sha:-$ref}" | tee -a "$GITHUB_ENV"
 
       # The docker driver builds straight into the daemon's image store. The
       # default docker-container driver keeps its own copy of the base and then
